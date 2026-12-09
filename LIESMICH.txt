@@ -1,0 +1,97 @@
+TE - Abrechnung · Version 1.1
+Offline-App zur Abrechnung von Trainingseinheiten – Bernauer Lauffreunde
+=======================================================================
+
+So funktioniert es: Die App wird EINMAL über GitHub Pages (kostenlos)
+bereitgestellt und auf dem iPhone zum Home-Bildschirm hinzugefügt. Danach
+läuft sie komplett offline. GitHub liefert nur die App-Dateien aus – eure
+Abrechnungsdaten bleiben ausschließlich auf dem iPhone.
+
+
+1) AUF GITHUB HOCHLADEN (geht auch komplett am iPhone)
+
+   a) ZIP entpacken: In der Dateien-App auf „TE-Abrechnung.zip“ tippen.
+      Es entsteht ein Ordner „TE-Abrechnung“ mit allen Dateien
+      (alle liegen direkt im Ordner, keine Unterordner).
+
+   b) Auf github.com anmelden (oder kostenloses Konto anlegen).
+      Am iPhone in Safari: aA-Symbol in der Adressleiste
+      › „Desktop-Website anfordern“ – dann sind alle Knöpfe sichtbar.
+
+   c) Neues Repository: „+“ › „New repository“
+      - Repository name:  te-abrechnung
+      - Public  (für kostenloses GitHub Pages nötig; enthält keine
+        persönlichen Daten)
+      - Häkchen bei „Add a README file“
+      - „Create repository“
+
+   d) Dateien hochladen: „Add file“ › „Upload files“ › „choose your files“
+      › im Ordner „TE-Abrechnung“ ALLE Dateien auswählen › Öffnen
+      › unten „Commit changes“.
+      Kontrolle: index.html, app.js, sw.js usw. stehen direkt in der
+      Dateiliste des Repositorys.
+
+   e) Veröffentlichen: „Settings“ › links „Pages“
+      › Source: „Deploy from a branch“
+      › Branch: „main“, Ordner „/ (root)“ › „Save“.
+      Nach 1–2 Minuten erscheint oben die Adresse:
+      https://BENUTZERNAME.github.io/te-abrechnung/
+
+
+2) AUF DEM iPHONE INSTALLIEREN (iPhone 13 oder neuer, iOS 15+)
+   - Die Adresse aus 1e) in Safari öffnen
+   - Teilen-Symbol (Quadrat mit Pfeil) › „Zum Home-Bildschirm“ › Hinzufügen
+   - Die App einmal über das neue Symbol öffnen, solange Internet da ist.
+     Ab dann funktioniert sie auch im Flugmodus.
+
+
+3) ERSTE SCHRITTE
+   - Profil: Name, Anschrift, Bankverbindung (IBAN wird geprüft) und
+     Qualifikation eintragen.
+   - Vergütung je TE (1 TE = 90 min) ist vorbelegt:
+       Assistenz ohne Nachweis 12 €, Assistenz mit Nachweis 15 €,
+       Übungsleiter 18 €, Trainer 20 €  – bei Bedarf im Profil änderbar.
+   - Voreinstellungen: pro Trainingstag die voreingestellten Inhalte
+     (Stern) festlegen, eigene Inhalte hinzufügen oder entfernen.
+
+
+4) BENUTZUNG
+   - Einheit erfassen: vorbelegt mit dem letzten Dienstag (Lauftraining,
+     Intervalltraining, 1 TE). Inhalte antippen, eigenen Eintrag ergänzen,
+     bei Bedarf „Anzahl TE“ erhöhen, speichern.
+   - Nachtragen: „Mehrere nachtragen“ zeigt alle Dienstage und Donnerstage
+     der letzten 8 Wochen ohne Eintrag (mehr über „4 Wochen früher“).
+     Dienstage nach dem letzten Eintrag sind vorausgewählt; mit „Alle
+     Dienstage / Alle Donnerstage / Alle / Keine“ schnell anpassen und mit
+     einem Tipp speichern. Einzeln geht es über die Schnellauswahl
+     „Noch nicht erfasst“ unter dem Datum.
+   - Abweichender Termin: unter dem Datum „Abweichender Termin“ einschalten
+     (oder einfach einen anderen Wochentag wählen) und die Art des
+     Trainings festlegen. Solche Termine sind in Liste, Abrechnung und PDF
+     mit * gekennzeichnet.
+   - Abrechnung: Monat, Quartal, Jahr oder „Offen“ wählen › „PDF
+     exportieren“ › im Teilen-Menü z. B. „In Dateien sichern“ oder Mail.
+     Danach als abgerechnet markieren – die Beträge bleiben dann fest.
+
+
+5) DATENSICHERUNG
+   - Alle Daten liegen nur im Speicher der App auf diesem iPhone.
+     Wird das App-Symbol gelöscht, sind die Daten weg.
+   - Darum regelmäßig: Profil › Daten › „Sichern“ (JSON-Datei, z. B. in
+     iCloud Drive). „Wiederherstellen“ spielt sie wieder ein – auch auf
+     einem neuen iPhone.
+
+
+6) UPDATES
+   Geänderte Dateien im Repository erneut über „Add file“ › „Upload files“
+   hochladen (gleichnamige werden ersetzt) › „Commit changes“.
+   Die App lädt die neue Version beim nächsten Start mit Internet und nutzt
+   sie ab dem darauffolgenden Start. Die Daten bleiben dabei erhalten.
+
+
+INHALT
+   index.html, app.js, pdf.js        App und PDF-Erzeugung
+   pdf-assets.js                     Schrift und Emblem für das PDF
+   sw.js, manifest.webmanifest       Offline-Betrieb und App-Symbol
+   *.woff2, OFL-Barlow.txt           Schrift Barlow (SIL Open Font License)
+   emblem.webp, *.png                BLF-Emblem und App-Icons

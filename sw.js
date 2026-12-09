@@ -1,7 +1,7 @@
 /* TE - Abrechnung · Service Worker: hält die App vollständig offline verfügbar */
-const CACHE = 'te-abrechnung-1.1.0';
+const CACHE = 'te-abrechnung-1.4.0';
 const FILES = [
-  './', 'index.html', 'app.js', 'pdf.js', 'pdf-assets.js', 'manifest.webmanifest', 'emblem.webp',
+  './', 'index.html', 'app.js', 'pdf.js', 'pdf-assets.js', 'manifest.webmanifest', 'emblem.png',
   'barlow-400.woff2', 'barlow-600.woff2', 'barlow-700.woff2', 'bsc-800.woff2',
   'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon-32.png'
 ];

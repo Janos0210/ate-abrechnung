@@ -1,97 +1,127 @@
-TE - Abrechnung · Version 1.1
+TE - Abrechnung · Version 1.4
 Offline-App zur Abrechnung von Trainingseinheiten – Bernauer Lauffreunde
 =======================================================================
 
-So funktioniert es: Die App wird EINMAL über GitHub Pages (kostenlos)
-bereitgestellt und auf dem iPhone zum Home-Bildschirm hinzugefügt. Danach
-läuft sie komplett offline. GitHub liefert nur die App-Dateien aus – eure
-Abrechnungsdaten bleiben ausschließlich auf dem iPhone.
+Die App liegt auf GitHub Pages und wird auf dem Smartphone als App
+installiert. Danach läuft sie komplett offline. GitHub liefert nur die
+App-Dateien aus – alle Abrechnungsdaten bleiben auf dem jeweiligen Gerät.
+Der Link kann an alle Abrechnenden weitergegeben werden: Jede Person
+bekommt eine leere App und sieht nur ihre eigenen Daten.
 
 
-1) AUF GITHUB HOCHLADEN (geht auch komplett am iPhone)
-
-   a) ZIP entpacken: In der Dateien-App auf „TE-Abrechnung.zip“ tippen.
-      Es entsteht ein Ordner „TE-Abrechnung“ mit allen Dateien
-      (alle liegen direkt im Ordner, keine Unterordner).
-
-   b) Auf github.com anmelden (oder kostenloses Konto anlegen).
-      Am iPhone in Safari: aA-Symbol in der Adressleiste
-      › „Desktop-Website anfordern“ – dann sind alle Knöpfe sichtbar.
-
-   c) Neues Repository: „+“ › „New repository“
-      - Repository name:  te-abrechnung
-      - Public  (für kostenloses GitHub Pages nötig; enthält keine
-        persönlichen Daten)
-      - Häkchen bei „Add a README file“
-      - „Create repository“
-
-   d) Dateien hochladen: „Add file“ › „Upload files“ › „choose your files“
-      › im Ordner „TE-Abrechnung“ ALLE Dateien auswählen › Öffnen
-      › unten „Commit changes“.
-      Kontrolle: index.html, app.js, sw.js usw. stehen direkt in der
-      Dateiliste des Repositorys.
-
-   e) Veröffentlichen: „Settings“ › links „Pages“
-      › Source: „Deploy from a branch“
-      › Branch: „main“, Ordner „/ (root)“ › „Save“.
-      Nach 1–2 Minuten erscheint oben die Adresse:
-      https://BENUTZERNAME.github.io/te-abrechnung/
+GERÄTE
+   - iPhone / iPad mit iOS bzw. iPadOS 15 oder neuer (ab iPhone 6s / SE)
+   - Android-Smartphones und -Tablets mit aktuellem Chrome, Samsung
+     Internet, Edge oder Firefox
+   - PC und Mac im Browser (Chrome, Edge, Firefox, Safari); PDF und
+     Sicherung werden dort als Download gespeichert
 
 
-2) AUF DEM iPHONE INSTALLIEREN (iPhone 13 oder neuer, iOS 15+)
-   - Die Adresse aus 1e) in Safari öffnen
-   - Teilen-Symbol (Quadrat mit Pfeil) › „Zum Home-Bildschirm“ › Hinzufügen
-   - Die App einmal über das neue Symbol öffnen, solange Internet da ist.
-     Ab dann funktioniert sie auch im Flugmodus.
+1) UPDATE AUF GITHUB EINSPIELEN
+   - ZIP in der Dateien-App entpacken
+   - github.com/janos0210/ate-abrechnung öffnen (Safari: aA › „Desktop-
+     Website anfordern“)
+   - „Add file“ › „Upload files“ › „choose your files“ › im entpackten
+     Ordner oben „Auswählen“ › ALLE Dateien markieren › „Öffnen“
+   - Warten, bis alle Dateinamen gelistet sind › ganz unten
+     „Commit changes“ antippen
+   - Gleichnamige Dateien werden ersetzt. Die Datei „emblem.webp“ aus
+     Version 1.1 wird nicht mehr gebraucht und darf bleiben.
+   Die Geräte holen das Update beim nächsten Start mit Internet und nutzen
+   es ab dem darauffolgenden Start. Erfasste Daten bleiben erhalten.
+
+
+2) INSTALLIEREN
+   iPhone/iPad:  Link in Safari öffnen › Teilen › „Zum Home-Bildschirm“
+   Android:      Link in Chrome öffnen › Knopf „App installieren“ in der
+                 App oder Menü ⋮ › „App installieren“ bzw.
+                 „Zum Startbildschirm hinzufügen“
+   Danach die App einmal über das neue Symbol öffnen (mit Internet).
+   Wichtig: Einträge im Browser und in der installierten App werden
+   getrennt gespeichert – daher nur die installierte App nutzen.
 
 
 3) ERSTE SCHRITTE
    - Profil: Name, Anschrift, Bankverbindung (IBAN wird geprüft) und
      Qualifikation eintragen.
-   - Vergütung je TE (1 TE = 90 min) ist vorbelegt:
-       Assistenz ohne Nachweis 12 €, Assistenz mit Nachweis 15 €,
-       Übungsleiter 18 €, Trainer 20 €  – bei Bedarf im Profil änderbar.
-   - Voreinstellungen: pro Trainingstag die voreingestellten Inhalte
-     (Stern) festlegen, eigene Inhalte hinzufügen oder entfernen.
+   - Vergütung je TE (1 TE = 90 min): Assistenz ohne Nachweis 12 €,
+     Assistenz mit Nachweis 15 €, Übungsleiter 18 €, Trainer 20 €.
+
+   QUALIFIKATION ÄNDERT SICH (nach oben oder unten)
+   - Profil › Qualifikation › neue Stufe antippen (oder „Wechsel mit
+     Datum eintragen“) › „Gültig ab“ wählen › Übernehmen.
+   - Einheiten ab diesem Datum werden mit der neuen Qualifikation
+     abgerechnet, Einheiten davor behalten die bisherige. Bereits
+     abgerechnete Einheiten bleiben immer unverändert.
+   - Auch nachträgliche Wechsel sind möglich, z. B. „Trainer ab 01.03.“
+     und „Assistenz mit Nachweis ab 01.09.“ – der Verlauf steht im
+     Profil, einzelne Wechsel lassen sich dort wieder entfernen.
+   - Falsch eingestellt? „Korrektur: rückwirkend für alle offenen
+     Einheiten“ ankreuzen.
+   - Hattest du bei einer einzelnen Einheit eine andere Rolle, lässt
+     sich die Qualifikation beim Erfassen nur für diese Einheit ändern.
+   - Abrechnungen über einen Wechsel hinweg zeigen jede Qualifikation
+     mit ihrem Satz getrennt, im PDF auch je Termin.
 
 
-4) BENUTZUNG
-   - Einheit erfassen: vorbelegt mit dem letzten Dienstag (Lauftraining,
-     Intervalltraining, 1 TE). Inhalte antippen, eigenen Eintrag ergänzen,
-     bei Bedarf „Anzahl TE“ erhöhen, speichern.
-   - Nachtragen: „Mehrere nachtragen“ zeigt alle Dienstage und Donnerstage
-     der letzten 8 Wochen ohne Eintrag (mehr über „4 Wochen früher“).
-     Dienstage nach dem letzten Eintrag sind vorausgewählt; mit „Alle
-     Dienstage / Alle Donnerstage / Alle / Keine“ schnell anpassen und mit
-     einem Tipp speichern. Einzeln geht es über die Schnellauswahl
-     „Noch nicht erfasst“ unter dem Datum.
-   - Abweichender Termin: unter dem Datum „Abweichender Termin“ einschalten
-     (oder einfach einen anderen Wochentag wählen) und die Art des
-     Trainings festlegen. Solche Termine sind in Liste, Abrechnung und PDF
-     mit * gekennzeichnet.
-   - Abrechnung: Monat, Quartal, Jahr oder „Offen“ wählen › „PDF
-     exportieren“ › im Teilen-Menü z. B. „In Dateien sichern“ oder Mail.
-     Danach als abgerechnet markieren – die Beträge bleiben dann fest.
+4) ERFASSEN
+   - „Einheit erfassen“: vorbelegt mit dem letzten Dienstag
+     (Lauftraining, Intervalltraining, 1 TE). Mehrere TE über
+     „Anzahl TE“ angeben.
+   - Abweichender Termin: unter dem Datum einschalten oder einfach einen
+     anderen Wochentag wählen. Wird mit * gekennzeichnet.
+
+   NACHTRAGEN („Mehrere nachtragen“)
+   - Zeitraum wählen: 8 Wochen (Standard), „Seit 1. Januar“ oder
+     „Von – bis“. Angezeigt werden alle Dienstage und Donnerstage ohne
+     Eintrag; Dienstage nach dem letzten Eintrag sind vorausgewählt.
+   - Schnell auswählen: „Alle Dienstage“, „Alle Donnerstage“, „Alle“,
+     „Keine“ – oder pro Monat „Ganzer Monat“ / „Monat abwählen“
+     (praktisch für Ferien).
+   - LANGE AUF EINEN TERMIN DRÜCKEN öffnet die Anpassung: Inhalte,
+     eigener Eintrag und Anzahl TE nur für diesen Termin. Am PC geht das
+     per Rechtsklick. Angepasste Termine sind markiert.
+   - „… Termine nachtragen“ speichert alles auf einmal.
+
+   TERMINLISTE (gemeinsam nachtragen)
+   Eine Person erfasst die Termine einmal und gibt sie weiter, alle
+   anderen lesen sie ein und passen nur ihre Abweichungen an.
+   - Weitergeben: Profil › Terminliste › Zeitraum wählen › „Weitergeben“
+     (z. B. per Mail, WhatsApp oder in einen geteilten Ordner).
+     Enthalten sind nur Datum, Art, Inhalte, eigener Eintrag und
+     Anzahl TE – KEIN Name, KEINE Qualifikation, KEINE Bankdaten.
+   - Einlesen: Profil › Terminliste › „Einlesen“, unter „Mehrere
+     nachtragen“ oder bei einer leeren App auf der Startseite.
+     Die Datei vorher in der Dateien-App speichern.
+   - Danach erscheint die Liste wie beim Nachtragen: Tage, die schon
+     erfasst sind, werden ausgeblendet; alle anderen sind ausgewählt.
+     Abwählen, per langem Druck anpassen, „… Termine nachtragen“.
+   - Abgerechnet wird immer mit der eigenen Qualifikation (laut Verlauf
+     zum jeweiligen Datum) und dem eigenen Satz.
 
 
-5) DATENSICHERUNG
-   - Alle Daten liegen nur im Speicher der App auf diesem iPhone.
-     Wird das App-Symbol gelöscht, sind die Daten weg.
-   - Darum regelmäßig: Profil › Daten › „Sichern“ (JSON-Datei, z. B. in
-     iCloud Drive). „Wiederherstellen“ spielt sie wieder ein – auch auf
-     einem neuen iPhone.
+5) ABRECHNEN
+   - Monat, Quartal, Jahr: alle Einheiten des Zeitraums (auch bereits
+     abgerechnete) – gut für den Überblick.
+   - Von–bis: frei wählbarer Zeitraum, z. B. 01.07. – 31.12.
+   - Offen: alles, was noch nicht als abgerechnet markiert ist, egal aus
+     welchem Monat oder Jahr.
+   - „PDF exportieren“ › Teilen-Menü (z. B. „In Dateien sichern“, Mail).
+     Danach als abgerechnet markieren – es werden nur die Einheiten des
+     gewählten Zeitraums festgeschrieben.
 
 
-6) UPDATES
-   Geänderte Dateien im Repository erneut über „Add file“ › „Upload files“
-   hochladen (gleichnamige werden ersetzt) › „Commit changes“.
-   Die App lädt die neue Version beim nächsten Start mit Internet und nutzt
-   sie ab dem darauffolgenden Start. Die Daten bleiben dabei erhalten.
+6) DATENSICHERUNG
+   Daten liegen nur auf dem Gerät. Wird die App gelöscht, sind sie weg.
+   Darum regelmäßig: Profil › Daten › „Sichern“ (z. B. in iCloud Drive
+   oder Google Drive). „Wiederherstellen“ spielt sie wieder ein – auch
+   auf einem neuen Gerät. Die Sicherungsdatei enthält persönliche Daten
+   und sollte nicht weitergegeben werden.
 
 
 INHALT
    index.html, app.js, pdf.js        App und PDF-Erzeugung
    pdf-assets.js                     Schrift und Emblem für das PDF
-   sw.js, manifest.webmanifest       Offline-Betrieb und App-Symbol
+   sw.js, manifest.webmanifest       Offline-Betrieb, Installation, Updates
    *.woff2, OFL-Barlow.txt           Schrift Barlow (SIL Open Font License)
-   emblem.webp, *.png                BLF-Emblem und App-Icons
+   emblem.png, *.png                 BLF-Emblem und App-Icons

@@ -1,5 +1,5 @@
 /* TE - Abrechnung · Service Worker: hält die App vollständig offline verfügbar */
-const CACHE = 'te-abrechnung-1.4.0';
+const CACHE = 'te-abrechnung-1.6.0';
 const FILES = [
   './', 'index.html', 'app.js', 'pdf.js', 'pdf-assets.js', 'manifest.webmanifest', 'emblem.png',
   'barlow-400.woff2', 'barlow-600.woff2', 'barlow-700.woff2', 'bsc-800.woff2',

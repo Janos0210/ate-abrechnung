@@ -1,4 +1,4 @@
-TE - Abrechnung · Version 1.4
+TE - Abrechnung · Version 1.6
 Offline-App zur Abrechnung von Trainingseinheiten – Bernauer Lauffreunde
 =======================================================================
 
@@ -44,6 +44,32 @@ GERÄTE
 3) ERSTE SCHRITTE
    - Profil: Name, Anschrift, Bankverbindung (IBAN wird geprüft) und
      Qualifikation eintragen.
+   - Bevorzugtes Training: ankreuzen, welche Trainings du leitest:
+       Lauftraining (Dienstag), Kraft & Koordination (Donnerstag),
+       Schwimmhalle (Freitag), Outdoor-Schwimmen (Freitag).
+     Nur diese erscheinen beim Erfassen und Nachtragen. Das erste
+     ausgewählte ist die Voreinstellung. Voreingestellt sind Lauftraining
+     und Kraft & Koordination.
+   - Mehrfachauswahl ist möglich; mindestens ein Training bleibt gewählt.
+
+   TRAININGSPLAN (Wochentag je Monat)
+   - LANGE AUF EIN TRAINING DRÜCKEN (Profil › Bevorzugtes Training):
+     Wochentag wählen (Dienstag, Donnerstag, Freitag) und die Monate
+     antippen, in denen das Training an diesem Tag stattfindet.
+   - Standard: Lauftraining dienstags und Kraft & Koordination
+     donnerstags ganzjährig, Schwimmhalle freitags Okt–Apr,
+     Outdoor-Schwimmen freitags Mai–Sep.
+   - Beispiel Tausch im Winter: Lauftraining › Dienstag: Jan–Mär
+     abwählen › Donnerstag: Jan–Mär anwählen › Übernehmen. Die App bietet
+     an, Kraft & Koordination in diesen Monaten auf den Dienstag zu
+     tauschen („Tauschen“ oder „Beide behalten“).
+   - Unter jedem Training steht der Plan, z. B. „dienstags Apr–Dez ·
+     donnerstags Jan–Mär“. „Standard wiederherstellen“ setzt zurück,
+     „Rückgängig“ in der Hinweisleiste macht die Änderung rückgängig.
+   - Erfassen, Nachtragen und Abrechnung richten sich nach dem Plan.
+     Termine an einem nicht geplanten Tag gelten als abweichend (*).
+     Einzelne Termine lassen sich weiterhin umstellen (beim Nachtragen
+     per langem Druck auf den Termin).
    - Vergütung je TE (1 TE = 90 min): Assistenz ohne Nachweis 12 €,
      Assistenz mit Nachweis 15 €, Übungsleiter 18 €, Trainer 20 €.
 
@@ -73,10 +99,11 @@ GERÄTE
 
    NACHTRAGEN („Mehrere nachtragen“)
    - Zeitraum wählen: 8 Wochen (Standard), „Seit 1. Januar“ oder
-     „Von – bis“. Angezeigt werden alle Dienstage und Donnerstage ohne
-     Eintrag; Dienstage nach dem letzten Eintrag sind vorausgewählt.
-   - Schnell auswählen: „Alle Dienstage“, „Alle Donnerstage“, „Alle“,
-     „Keine“ – oder pro Monat „Ganzer Monat“ / „Monat abwählen“
+     „Von – bis“. Angezeigt werden alle Trainingstage der bevorzugten
+     Trainings ohne Eintrag; die Tage des ersten bevorzugten Trainings
+     nach dem letzten Eintrag sind vorausgewählt.
+   - Schnell auswählen: „Alle Dienstage“, „Alle Donnerstage“,
+     „Alle Freitage“, „Alle“, „Keine“ – oder pro Monat „Ganzer Monat“ / „Monat abwählen“
      (praktisch für Ferien).
    - LANGE AUF EINEN TERMIN DRÜCKEN öffnet die Anpassung: Inhalte,
      eigener Eintrag und Anzahl TE nur für diesen Termin. Am PC geht das

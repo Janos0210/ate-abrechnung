@@ -1,7 +1,7 @@
 /* TE - Abrechnung · App-Logik (offline, Daten nur lokal auf dem Gerät) */
 {
 'use strict';
-const VERSION = '1.4.0';
+const VERSION = '1.6.0';
 const KEY = 'te-abrechnung:v1';
 const TE_MIN = 90;          // 1 Trainingseinheit = 90 Minuten
 const LOOKBACK = 8;         // Wochen für „Nachtragen“
@@ -15,8 +15,50 @@ const QUALS = [
 ];
 const Q = id => QUALS.find(q => q.id === id) || QUALS[2];
 const TYPES = {
-  di: { wd: 2, name: 'Dienstag', adv: 'dienstags', title: 'Lauftraining', ph: 'z. B. 6 × 1000 m, 2 min Trabpause' },
-  do: { wd: 4, name: 'Donnerstag', adv: 'donnerstags', title: 'Kraft & Koordination', ph: 'z. B. Zirkel mit 8 Stationen, Pendelstaffel' }
+  di: { wd: 2, name: 'Dienstag', adv: 'dienstags', title: 'Lauftraining', short: 'Laufen', ph: 'z. B. 6 × 1000 m, 2 min Trabpause' },
+  do: { wd: 4, name: 'Donnerstag', adv: 'donnerstags', title: 'Kraft & Koordination', short: 'Kraft', ph: 'z. B. Zirkel mit 8 Stationen, Pendelstaffel' },
+  sh: { wd: 5, name: 'Freitag', adv: 'freitags', title: 'Schwimmhalle', short: 'Halle', ph: 'z. B. 10 × 100 m Kraul, 20 s Pause' },
+  so: { wd: 5, name: 'Freitag', adv: 'freitags', title: 'Outdoor-Schwimmen', short: 'Outdoor', ph: 'z. B. 2 × 750 m Rundkurs, Bojenwende' }
+};
+const ORDER = ['di', 'do', 'sh', 'so'];
+// Trainingsplan: Training → Wochentag (Di/Do/Fr) → Monate (1–12)
+const PLAN_WDS = [2, 4, 5];
+const ALLM = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const defaultPlan = () => ({ di: { 2: ALLM.slice() }, do: { 4: ALLM.slice() }, sh: { 5: [1, 2, 3, 4, 10, 11, 12] }, so: { 5: [5, 6, 7, 8, 9] } });
+function cleanPlan(p) {
+  const d = defaultPlan(), out = {};
+  ORDER.forEach(k => {
+    const src = p && p[k] && typeof p[k] === 'object' ? p[k] : d[k];
+    out[k] = {};
+    PLAN_WDS.forEach(w => {
+      const ms = [...new Set((Array.isArray(src[w]) ? src[w] : []).map(Number).filter(m => m >= 1 && m <= 12))].sort((a, b) => a - b);
+      if (ms.length) out[k][w] = ms;
+    });
+  });
+  return out;
+}
+// Monate kompakt: ganzjährig, „Okt–Apr“, „Jan, Mär“
+function monthsLabel(ms) {
+  if (!ms || !ms.length) return '–';
+  if (ms.length === 12) return 'ganzjährig';
+  const on = m => ms.includes(((m - 1 + 12) % 12) + 1);
+  let start = 1; while (!(on(start) && !on(start - 1))) start++;
+  const runs = []; let i = 0;
+  while (i < 12) {
+    const m = ((start - 1 + i) % 12) + 1;
+    if (!on(m)) { i++; continue; }
+    let j = i; while (j + 1 < 12 && on(((start - 1 + j + 1) % 12) + 1)) j++;
+    const a = m, b = ((start - 1 + j) % 12) + 1;
+    runs.push(a === b ? MONS[a - 1] : `${MONS[a - 1]}–${MONS[b - 1]}`); i = j + 1;
+  }
+  return runs.join(', ');
+}
+const advOf = w => WDL[w].toLowerCase() + 's';
+const TICON = {
+  di: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="7"/><path d="M12 14V10.5M9.5 3h5M12 3v4M18.5 6.5l1.5-1.5"/></svg>',
+  do: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>',
+  sh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v11M16 3v11M8 7h8M8 11h8"/><path d="M2.5 18c1.6 0 1.6-1.3 3.2-1.3s1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3"/></svg>',
+  so: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.5" cy="6.5" r="3"/><path d="M2.5 14c1.6 0 1.6-1.3 3.2-1.3s1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3M2.5 19c1.6 0 1.6-1.3 3.2-1.3s1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3"/></svg>'
 };
 const DEFAULTS = () => ({
   ver: 2, name: '', address: '', club: 'Bernauer Lauffreunde', group: '',
@@ -26,8 +68,14 @@ const DEFAULTS = () => ({
     di: [{ l: 'Intervalltraining', d: true }, { l: 'Lauf-ABC / Koordination' }, { l: 'Laufspezifische Kraft' },
       { l: 'Tempodauerlauf' }, { l: 'Fahrtspiel' }, { l: 'Berg- / Hügelläufe' }],
     do: [{ l: 'Allgemeines Krafttraining', d: true }, { l: 'Koordinationstraining', d: true }, { l: 'Staffelspiele' },
-      { l: 'Kleine Spiele' }, { l: 'Stabilisation / Rumpf' }, { l: 'Beweglichkeit' }]
+      { l: 'Kleine Spiele' }, { l: 'Stabilisation / Rumpf' }, { l: 'Beweglichkeit' }],
+    sh: [{ l: 'Technik Kraul', d: true }, { l: 'Intervallserien', d: true }, { l: 'Grundlagenausdauer' },
+      { l: 'Lagenschwimmen' }, { l: 'Starts & Wenden' }, { l: 'Wasserspiele' }],
+    so: [{ l: 'Freiwasser-Ausdauer', d: true }, { l: 'Orientierung / Sighting', d: true }, { l: 'Gruppenschwimmen / Wasserschatten' },
+      { l: 'Start & Landgang' }, { l: 'Wechseltraining' }, { l: 'Bojen-Wenden' }]
   },
+  prefs: ['di', 'do'],
+  plan: defaultPlan(),
   lastBackup: null
 });
 
@@ -46,6 +94,9 @@ function normalize(settings, entries) {
   if (!QUALS.some(q => q.id === s.qual)) s.qual = 'c';
   if (!settings || !Array.isArray(settings.qhist) || !settings.qhist.length) s.qhist = [{ from: '', qual: s.qual }];
   s.qhist = cleanHist(s.qhist);
+  s.prefs = ORDER.filter(k => (Array.isArray(s.prefs) ? s.prefs : []).includes(k));
+  if (!s.prefs.length) s.prefs = ['di', 'do'];
+  s.plan = cleanPlan(s.plan);
   s.qual = qualOnH(s.qhist, isoToday());
   const e = (Array.isArray(entries) ? entries : []).filter(x => x && x.id && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && TYPES[x.type]).map(x => {
     const y = Object.assign({}, x);
@@ -132,38 +183,62 @@ const qualNow = () => qualOn(isoToday());
 const effQual = e => (e.billed ? e.billed.qual : (e.qual || qualOn(e.date)));
 const effRate = e => (e.billed ? e.billed.rate : (S.rates[effQual(e)] || 0));
 const amountOf = e => (e.billed ? e.billed.amount : r2(effRate(e) * e.n));
-const isAbw = e => parse(e.date).getDay() !== TYPES[e.type].wd;   // abweichender Termin
+const planHas = (k, w, m) => !!(S.plan[k] && S.plan[k][w] && S.plan[k][w].includes(m));
+const planWdsIn = (k, m) => PLAN_WDS.filter(w => planHas(k, w, m));
+const plannedOn = (k, dt) => planHas(k, dt.getDay(), dt.getMonth() + 1);
+const isAbw = e => !plannedOn(e.type, parse(e.date));   // abweichender Termin: nicht laut Plan
 const contentOf = e => [(e.items || []).join(', '), (e.custom || '').trim()].filter(Boolean).join(' · ');
 const defaultsFor = t => S.catalog[t].filter(c => c.d).map(c => c.l);
 const byDateAsc = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.created || 0) - (b.created || 0));
-const typeOfDay = wd => Object.keys(TYPES).find(k => TYPES[k].wd === wd);
+const prefTypes = () => ORDER.filter(k => S.prefs.includes(k));
+// Standard-Training eines Monats: das erste bevorzugte, das in diesem Monat geplant ist
+const stdTypeFor = m => prefTypes().find(k => PLAN_WDS.some(w => planHas(k, w, m))) || prefTypes()[0];
+const stdType = () => stdTypeFor(today().getMonth() + 1);
+// Trainingsart für ein Datum laut Plan und Präferenz (bei mehreren: die selbst gewählte, sonst die erste)
+function typeForDate(ds, keep) {
+  const dt = parse(ds), c = prefTypes().filter(k => plannedOn(k, dt));
+  if (!c.length) return null;
+  if (keep && c.includes(keep)) return keep;
+  return c[0];
+}
 const hasEntry = ds => E.some(e => e.date === ds);
 
-// letzter (oder heutiger) Trainingstag des Typs
-function lastDay(t, ref = today()) { return addDays(ref, -((ref.getDay() - TYPES[t].wd + 7) % 7)); }
-// Trainingstag in derselben Woche wie ref, nicht in der Zukunft
-function snapDay(t, ref) {
-  const mon = addDays(ref, -((ref.getDay() + 6) % 7));
-  let d = addDays(mon, TYPES[t].wd - 1);
-  if (d > today() && ref <= today()) d = addDays(d, -7);
-  return d;
+// letzter (oder heutiger) bzw. nächster geplanter Termin eines Trainings
+function lastDay(t, ref = today()) {
+  for (let i = 0; i < 42; i++) { const d = addDays(ref, -i); if (plannedOn(t, d)) return d; }
+  return addDays(ref, -((ref.getDay() - TYPES[t].wd + 7) % 7));
 }
-// reguläre Trainingstage (Di/Do) ohne Eintrag, neueste zuerst
+function nextDay(t, ref = today()) {
+  for (let i = 1; i <= 42; i++) { const d = addDays(ref, i); if (plannedOn(t, d)) return d; }
+  return addDays(ref, 7);
+}
+// geplanter Tag des Trainings in derselben Woche wie ref (nicht in der Zukunft); ohne Plan im Monat: null
+function snapDay(t, ref) {
+  const wds = planWdsIn(t, ref.getMonth() + 1);
+  if (!wds.length) return null;
+  const mon = addDays(ref, -((ref.getDay() + 6) % 7));
+  const c = wds.map(w => { const d = addDays(mon, w - 1); return d > today() && ref <= today() ? addDays(d, -7) : d; });
+  c.sort((a, b) => Math.abs(a - ref) - Math.abs(b - ref));
+  return c[0];
+}
+// reguläre Trainingstage der bevorzugten Trainings ohne Eintrag, neueste zuerst
 function openDatesIn(from, to) {
   const out = [];
   for (let d = new Date(to); d >= from; d = addDays(d, -1)) {
-    const k = typeOfDay(d.getDay());
+    const k = typeForDate(iso(d));
     if (k && !hasEntry(iso(d))) out.push({ key: iso(d), date: iso(d), type: k });
   }
   return out;
 }
 const openDates = weeks => openDatesIn(addDays(today(), -weeks * 7), today());
-// Standard: letzter Dienstag. Ist der schon erfasst, der Donnerstag danach – sonst der nächste Dienstag.
+// Standard: letzter Termin des ersten bevorzugten Trainings (meist Dienstag). Ist er erfasst,
+// der nächste noch offene bevorzugte Trainingstag danach – sonst derselbe Wochentag eine Woche später.
 function newDraft() {
-  let t = 'di', d = lastDay('di');
+  const std = stdType();
+  let d = lastDay(std), t = typeForDate(iso(d), std) || std;
   if (hasEntry(iso(d))) {
-    const th = lastDay('do');
-    if (th > d && !hasEntry(iso(th))) { t = 'do'; d = th; } else d = addDays(d, 7);
+    const next = openDatesIn(addDays(d, 1), today()).reverse()[0];
+    if (next) { d = parse(next.date); t = next.type; } else { d = nextDay(std); t = typeForDate(iso(d), std) || std; }
   }
   return { id: null, type: t, date: iso(d), items: defaultsFor(t), custom: '', n: 1, qual: null, free: false, addCat: false, showQual: false };
 }
@@ -187,14 +262,14 @@ const bulkList = b => {
 function preselect(b) {
   if (b.src === 'list') { b.sel = new Set(bulkList(b).map(c => c.key)); return; }
   const latest = E.reduce((m, e) => (e.date > m ? e.date : m), '');
-  b.sel = new Set(bulkList(b).filter(c => c.type === 'di' && c.date > latest).map(c => c.key));
+  b.sel = new Set(bulkList(b).filter(c => c.type === stdTypeFor(parse(c.date).getMonth() + 1) && c.date > latest).map(c => c.key));
 }
 function newBulk() {
   const t = today(), b = { range: '8w', from: iso(new Date(t.getFullYear(), 0, 1)), to: iso(t), sel: new Set(), over: {} };
   preselect(b);
   return b;
 }
-const pickOf = c => bulk.over[c.key] || (c.items ? { items: c.items.slice(), custom: c.custom || '', n: c.n || 1 } : { items: defaultsFor(c.type), custom: '', n: 1 });
+const pickOf = c => bulk.over[c.key] || (c.items ? { type: c.type, items: c.items.slice(), custom: c.custom || '', n: c.n || 1 } : { type: c.type, items: defaultsFor(c.type), custom: '', n: 1 });
 
 function ibanClean(s) { return String(s || '').replace(/\s+/g, '').toUpperCase(); }
 function ibanFmt(s) { return ibanClean(s).replace(/(.{4})/g, '$1 ').trim(); }
@@ -333,14 +408,15 @@ function renderEntry() {
   const cat = S.catalog[d.type];
   const extra = d.items.filter(l => !cat.some(c => c.l === l));
   const dup = E.some(e => e.date === d.date && e.id !== d.id);
-  const abw = dt.getDay() !== t.wd;
+  const abw = !plannedOn(d.type, dt), mon = dt.getMonth() + 1;
   if (orig && orig.billed) {
     h += `<div class="alert"><b>Bereits abgerechnet am ${dmy(parse(orig.billed.on))}</b>Der Satz von ${eur(orig.billed.rate)} je TE bleibt erhalten.
       <div><button type="button" class="btn link" data-act="unbill-one" style="padding:0">Wieder als offen markieren</button></div></div>`;
   }
-  h += `<div><span class="lbl">${d.free ? 'Art des Trainings' : 'Trainingstag'}</span><div class="days">
-    ${Object.keys(TYPES).map(k => `<button type="button" class="day" data-type="${k}" aria-pressed="${d.type === k}">
-      <span class="ck"></span>${d.free ? `<b class="sm">${TYPES[k].title}</b><span>wie ${TYPES[k].adv}</span>` : `<b>${TYPES[k].name}</b><span>${TYPES[k].title}</span>`}${k === 'di' && !d.free ? '<span class="std">Standard</span>' : ''}</button>`).join('')}
+  const vis = ORDER.filter(k => S.prefs.includes(k) || k === d.type);
+  h += `<div><span class="lbl">Training</span><div class="opts" role="radiogroup" aria-label="Training">
+    ${vis.map(k => `<button type="button" class="opt" data-type="${k}" role="radio" aria-checked="${d.type === k}">
+      <span class="ti" aria-hidden="true">${TICON[k]}</span><span class="ot"><b>${TYPES[k].title}</b><small>${(() => { const w = planWdsIn(k, mon); return w.length ? (d.free ? 'sonst ' : '') + w.map(x => WDL[x]).join(' / ') : 'im ' + MON[mon - 1] + ' nicht geplant'; })()}</small></span><span class="rd" aria-hidden="true"></span></button>`).join('')}
   </div></div>`;
   const quick = editing ? [] : openDates(6).filter(x => x.date !== d.date).slice(0, 4);
   h += `<div><label class="lbl" for="f-date">Datum</label><div class="datebox">
@@ -349,7 +425,7 @@ function renderEntry() {
       <button type="button" class="icon-btn" data-week="1" aria-label="Eine Woche vor">${icon.right}</button></div>
     <div class="hint">${WDL[dt.getDay()]}, ${dmy(dt)}${abw ? ' · <b class="abwtxt">abweichender Termin</b>' : ''}</div>
     ${dup ? '<div class="warn">An diesem Tag ist bereits ein Termin erfasst – mehrere TE besser unten bei „Anzahl TE“ angeben.</div>' : ''}
-    ${quick.length ? `<div class="qd"><span class="small muted">Noch nicht erfasst:</span><div class="chips">${quick.map(x => { const qd = parse(x.date); return `<button type="button" class="chip sm" data-qd="${x.date}">${WD[qd.getDay()]} ${dm(qd)}</button>`; }).join('')}</div></div>` : ''}
+    ${quick.length ? `<div class="qd"><span class="small muted">Noch nicht erfasst:</span><div class="chips qgrid">${quick.map(x => { const qd = parse(x.date); return `<button type="button" class="chip sm" data-qd="${x.date}">${WD[qd.getDay()]} ${dm(qd)}</button>`; }).join('')}</div></div>` : ''}
     <label class="check switch"><input type="checkbox" id="f-free" ${d.free ? 'checked' : ''}><span><b>Abweichender Termin</b><small>Ersatz- oder Zusatztraining an einem anderen Tag</small></span></label></div>`;
   h += `<div><span class="lbl">Inhalt der Einheit · ${esc(t.title)}</span><div class="chips">
     ${cat.map(c => `<button type="button" class="chip" data-item="${esc(c.l)}" aria-pressed="${d.items.includes(c.l)}"><span class="dot"></span>${esc(c.l)}</button>`).join('')}
@@ -390,22 +466,23 @@ function bulkHtml() {
   } else {
     h = `<div><span class="lbl">Zeitraum</span><div class="seg" role="group" aria-label="Zeitraum">
       ${[['8w', `${LOOKBACK} Wochen`], ['year', 'Seit 1. Januar'], ['custom', 'Von – bis']].map(([k, l]) => `<button type="button" data-range="${k}" aria-pressed="${bulk.range === k}">${l}</button>`).join('')}</div>
-    ${bulk.range === 'custom' ? `<div class="grid2" style="margin-top:10px"><label class="f"><span>Von</span><input class="inp" type="date" id="b-from" value="${esc(bulk.from)}" max="${iso(today())}"></label>
+    ${bulk.range === 'custom' ? `<div class="grid2 pair" style="margin-top:10px"><label class="f"><span>Von</span><input class="inp" type="date" id="b-from" value="${esc(bulk.from)}" max="${iso(today())}"></label>
       <label class="f"><span>Bis</span><input class="inp" type="date" id="b-to" value="${esc(bulk.to)}" max="${iso(today())}"></label></div>` : ''}
-    <div class="hint">${dmy(r.from)} – ${dmy(r.to)} · Dienstage und Donnerstage ohne Eintrag</div>
+    <div class="hint">${dmy(r.from)} – ${dmy(r.to)} · ${(() => { const ws = [...new Set(prefTypes().flatMap(k => PLAN_WDS.filter(w => S.plan[k][w])))].sort((a, b) => a - b); return ws.length ? ws.map(w => WDL[w] + 'e').join(', ').replace(/, ([^,]*)$/, ' und $1') + ' laut Trainingsplan' : 'Trainingstage'; })()} ohne Eintrag</div>
     <button type="button" class="btn link" data-act="list-import" style="padding:0">${icon.list} Terminliste von anderen einlesen</button></div>`;
     if (!list.length) return h + `<div class="card empty"><img src="emblem.png" alt="" width="72" height="72"><p>In diesem Zeitraum ist jeder Dienstag und Donnerstag bereits erfasst.</p>
     ${bulk.range === '8w' ? '<button type="button" class="btn" data-range="year">Seit 1. Januar prüfen</button>' : ''}</div>`;
   }
   h += `<div class="tip">${icon.edit}<span><b>Lange auf einen Termin drücken</b>, um Inhalt, eigenen Eintrag oder Anzahl TE anzupassen. Sonst gilt die Voreinstellung.</span></div>`;
-  h += `<div class="chips"><button type="button" class="chip sm" data-pick="di">Alle Dienstage</button><button type="button" class="chip sm" data-pick="do">Alle Donnerstage</button>
+  const wds = [...new Set(list.map(c => parse(c.date).getDay()))].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  h += `<div class="chips">${wds.length > 1 ? wds.map(w => `<button type="button" class="chip sm" data-pick="wd:${w}">Alle ${WDL[w]}e</button>`).join('') : ''}
     <button type="button" class="chip sm" data-pick="all">Alle</button><button type="button" class="chip sm" data-pick="none">Keine</button></div>`;
   const groups = {};
   list.forEach(c => { (groups[c.date.slice(0, 7)] = groups[c.date.slice(0, 7)] || []).push(c); });
   for (const ym of Object.keys(groups)) {
     const [y, m] = ym.split('-').map(Number), g = groups[ym], all = g.every(c => bulk.sel.has(c.key));
     h += `<div class="month" style="margin-top:6px"><h3><span>${MON[m - 1]} ${y}</span><button type="button" class="mlink" data-month="${ym}">${all ? 'Monat abwählen' : 'Ganzer Monat'}</button></h3><div class="list">${g.map(c => {
-      const dt = parse(c.date), on = bulk.sel.has(c.key), t = TYPES[c.type], pk = pickOf(c), adj = !!bulk.over[c.key], abw = dt.getDay() !== t.wd;
+      const dt = parse(c.date), on = bulk.sel.has(c.key), pk = pickOf(c), t = TYPES[pk.type], adj = !!bulk.over[c.key], abw = !plannedOn(pk.type, dt);
       return `<button type="button" class="item pick" data-sel="${esc(c.key)}" aria-pressed="${on}">
         <span class="cb" aria-hidden="true">${icon.check}</span>
         <span class="date${abw ? ' abw' : ''}"><i>${WD[dt.getDay()]}</i><b>${pad(dt.getDate())}</b></span>
@@ -420,12 +497,16 @@ function bulkHtml() {
 // Langer Druck auf einen Termin: Inhalt für diesen Termin anpassen
 function editPick(key) {
   const c = bulkList(bulk).find(x => x.key === key); if (!c) return;
-  const t = TYPES[c.type], cur = pickOf(c), st = { items: cur.items.slice(), custom: cur.custom, n: cur.n }, dt = parse(c.date);
-  const cat = S.catalog[c.type], extra = st.items.filter(l => !cat.some(x => x.l === l));
+  const cur = pickOf(c), st = { type: cur.type, items: cur.items.slice(), custom: cur.custom, n: cur.n }, dt = parse(c.date);
+  const kinds = ORDER.filter(k => S.prefs.includes(k) || k === c.type);
   const el = document.createElement('div');
   el.className = 'scrim';
-  el.innerHTML = `<div class="dlg sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
-    <h2 id="sh-t">${WDL[dt.getDay()]}, ${dmy(dt)}</h2><p>${esc(t.title)} · Inhalt nur für diesen Termin</p>
+  el.innerHTML = '<div class="dlg sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"></div>';
+  const draw = () => {
+    const ta = el.querySelector('#sh-custom'); if (ta) st.custom = ta.value;
+    const t = TYPES[st.type], cat = S.catalog[st.type], extra = st.items.filter(l => !cat.some(x => x.l === l));
+    el.firstChild.innerHTML = `<h2 id="sh-t">${WDL[dt.getDay()]}, ${dmy(dt)}</h2><p>${esc(t.title)} · Inhalt nur für diesen Termin</p>
+    ${kinds.length > 1 ? `<div class="seg" role="group" aria-label="Training" style="margin-bottom:14px">${kinds.map(k => `<button type="button" data-st="${k}" aria-pressed="${st.type === k}">${TYPES[k].short}</button>`).join('')}</div>` : ''}
     <div class="chips">${cat.map(x => x.l).concat(extra).map(l => `<button type="button" class="chip" data-si="${esc(l)}" aria-pressed="${st.items.includes(l)}"><span class="dot"></span>${esc(l)}</button>`).join('')}</div>
     <label class="f" style="margin-top:14px"><span>Eigener Eintrag</span><textarea class="inp" id="sh-custom" rows="2" maxlength="300" placeholder="${esc(t.ph)}">${esc(st.custom)}</textarea></label>
     <div style="margin-top:14px"><span class="lbl">Anzahl TE <span class="muted">· 1 TE = ${TE_MIN} min</span></span><div class="dur">
@@ -433,11 +514,13 @@ function editPick(key) {
       <output id="sh-n">${st.n}<small>TE · ${st.n * TE_MIN} min</small></output>
       <button type="button" class="icon-btn" data-sn="1" aria-label="Eine TE mehr">${icon.plus}</button></div></div>
     <div class="btns" style="margin-top:18px"><button type="button" class="btn" data-r="0">Abbrechen</button><button type="button" class="btn primary" data-r="1">Übernehmen</button></div>
-    ${bulk.over[key] ? '<button type="button" class="btn link" data-r="reset" style="display:flex;margin:6px auto 0">Auf Voreinstellung zurücksetzen</button>' : ''}</div>`;
+    ${bulk.over[key] ? '<button type="button" class="btn link" data-r="reset" style="display:flex;margin:6px auto 0">Auf Voreinstellung zurücksetzen</button>' : ''}`;
+  };
   const close = () => { el.remove(); const i = closers.indexOf(close); if (i >= 0) closers.splice(i, 1); };
   el.addEventListener('click', ev => {
     const b = ev.target.closest('button');
     if (!b) { if (ev.target === el) close(); return; }
+    if (b.dataset.st) { if (b.dataset.st !== st.type) { st.type = b.dataset.st; st.items = defaultsFor(st.type); draw(); } return; }
     if (b.dataset.si != null) { const l = b.dataset.si; st.items = st.items.includes(l) ? st.items.filter(x => x !== l) : st.items.concat(l); b.setAttribute('aria-pressed', st.items.includes(l)); return; }
     if (b.dataset.sn) { st.n = Math.min(6, Math.max(1, st.n + Number(b.dataset.sn))); el.querySelector('#sh-n').innerHTML = `${st.n}<small>TE · ${st.n * TE_MIN} min</small>`; return; }
     if (b.dataset.r === '0') return close();
@@ -448,6 +531,7 @@ function editPick(key) {
       bulk.over[key] = st; bulk.sel.add(key); close(); renderEntry();
     }
   });
+  draw();
   closers.push(close);
   layerEl.appendChild(el);
   if (navigator.vibrate) try { navigator.vibrate(12); } catch (err) { /* egal */ }
@@ -456,15 +540,16 @@ function saveBulk() {
   const list = bulkList(bulk).filter(c => bulk.sel.has(c.key));
   if (!list.length) return;
   const snap = JSON.stringify({ S, E });
-  list.forEach((c, i) => { const pk = pickOf(c); E.push({ id: uid(), created: Date.now() + i, date: c.date, type: c.type, items: pk.items.slice(), custom: pk.custom, n: pk.n, qual: null }); });
+  list.forEach((c, i) => { const pk = pickOf(c); E.push({ id: uid(), created: Date.now() + i, date: c.date, type: pk.type || c.type, items: pk.items.slice(), custom: pk.custom, n: pk.n, qual: null }); });
   persist(); bulk = null; mode = 'one'; draft = null;
   go('home');
   toast(`${plural(list.length, 'Termin', 'Termine')} nachgetragen`, () => restore(snap));
 }
 function setType(t) {
+  draft.typeSet = true;   // selbst gewählt → bleibt beim Datumswechsel erhalten
   if (draft.type === t) return;
   draft.type = t;
-  if (!draft.free) draft.date = iso(snapDay(t, parse(draft.date)));
+  if (!draft.free) { const sd = snapDay(t, parse(draft.date)); if (sd) draft.date = iso(sd); else draft.free = true; }
   draft.items = defaultsFor(t);
   renderEntry();
 }
@@ -546,10 +631,10 @@ function summarize(list) {
   list.forEach(e => {
     const q = effQual(e), r = effRate(e), key = [e.type, q, r].join('|');
     let g = groups.find(x => x.key === key);
-    if (!g) groups.push(g = { key, type: e.type, qual: q, rate: r, te: 0, terms: 0, abw: 0, amount: 0 });
-    g.te += e.n; g.terms++; if (isAbw(e)) g.abw++; g.amount = r2(g.amount + amountOf(e));
+    if (!g) groups.push(g = { key, type: e.type, qual: q, rate: r, te: 0, terms: 0, abw: 0, amount: 0, wds: new Set() });
+    g.te += e.n; g.terms++; if (isAbw(e)) g.abw++; else g.wds.add(parse(e.date).getDay()); g.amount = r2(g.amount + amountOf(e));
   });
-  groups.sort((a, b) => (a.type === b.type ? Q(a.qual).lvl - Q(b.qual).lvl : a.type === 'di' ? -1 : 1));
+  groups.sort((a, b) => (a.type === b.type ? Q(a.qual).lvl - Q(b.qual).lvl : ORDER.indexOf(a.type) - ORDER.indexOf(b.type)));
   const quals = [...new Set(groups.map(g => g.qual))], rates = [...new Set(groups.map(g => g.rate))];
   return { groups, total: r2(sum(list.map(amountOf))), te: sum(list.map(e => e.n)), terms: list.length, abw: list.filter(isAbw).length,
     mixedQual: quals.length > 1, uniform: rates.length === 1, quals };
@@ -564,7 +649,7 @@ function renderBill() {
   const openIn = list.filter(e => !e.billed);
   let h = `<div class="seg five" role="group" aria-label="Zeitraum">${[['month', 'Monat'], ['quarter', 'Quartal'], ['year', 'Jahr'], ['range', 'Von–bis'], ['open', 'Offen']].map(([k, l]) => `<button data-mode="${k}" aria-pressed="${bill.mode === k}">${l}</button>`).join('')}</div>`;
   if (bill.mode === 'range') {
-    h += `<div class="grid2" style="margin-top:10px"><label class="f"><span>Von</span><input class="inp" type="date" id="r-from" value="${esc(bill.from)}"></label>
+    h += `<div class="grid2 pair" style="margin-top:10px"><label class="f"><span>Von</span><input class="inp" type="date" id="r-from" value="${esc(bill.from)}"></label>
       <label class="f"><span>Bis</span><input class="inp" type="date" id="r-to" value="${esc(bill.to)}"></label></div>
       <div class="hint">${esc(p.label)} · alle Einheiten in diesem Zeitraum</div>`;
   } else {
@@ -585,7 +670,7 @@ function renderBill() {
     <div class="top"><div><h2>${esc(S.name || 'Name fehlt')}</h2><p>${esc(q1)}${s.uniform ? ' · ' + eur(s.groups[0].rate) + ' je TE' : ''}</p></div>
       <div class="total"><b>${eur(s.total)}</b><span>${teTxt(s.te)} · ${hrs(s.te)}</span></div></div>
     <table class="brk"><tbody>
-      ${s.groups.map(g => `<tr><td><b>${esc(TYPES[g.type].title)}</b> · ${TYPES[g.type].adv}<small>${esc(groupDetail(g, s.mixedQual))}</small></td><td>${eur(g.amount)}</td></tr>`).join('')}
+      ${s.groups.map(g => `<tr><td><b>${esc(TYPES[g.type].title)}</b>${g.wds.size ? ' · ' + [...g.wds].sort().map(advOf).join(', ') : ''}<small>${esc(groupDetail(g, s.mixedQual))}</small></td><td>${eur(g.amount)}</td></tr>`).join('')}
       <tr class="tot"><td>Gesamt<small>${esc(totalDetail(s))}</small></td><td>${eur(s.total)}</td></tr>
     </tbody></table></div>`;
   const mixedState = openIn.length > 0 && openIn.length < list.length;
@@ -594,7 +679,7 @@ function renderBill() {
   h += `<div class="sec">Einzelaufstellung <small>${openIn.length === list.length ? 'alle offen' : openIn.length ? `${openIn.length} offen` : 'alle abgerechnet'}</small></div>
     <div class="card det" style="padding:0">${list.map(e => {
       const dt = parse(e.date), abw = isAbw(e);
-      return `<div class="r"><b${abw ? ' class="abwtxt"' : ''}>${WD[dt.getDay()]} ${dm(dt)}${abw ? '*' : ''}</b><span>${esc(contentOf(e) || '–')}${e.billed && mixedState ? ' <span class="tag ok">abgerechnet</span>' : ''}${effQual(e) !== mainQ ? ' · <b>' + esc(Q(effQual(e)).full) + '</b>' : ''}</span><em>${eur(amountOf(e))}<small>${teTxt(e.n)}</small></em></div>`;
+      return `<div class="r"><b${abw ? ' class="abwtxt"' : ''}>${WD[dt.getDay()]} ${dm(dt)}${abw ? '*' : ''}</b><span><i class="tt">${TYPES[e.type].short}</i> ${esc(contentOf(e) || '–')}${e.billed && mixedState ? ' <span class="tag ok">abgerechnet</span>' : ''}${effQual(e) !== mainQ ? ' · <b>' + esc(Q(effQual(e)).full) + '</b>' : ''}</span><em>${eur(amountOf(e))}<small>${teTxt(e.n)}</small></em></div>`;
     }).join('')}${s.abw ? '<div class="r foot"><span></span><span>* abweichender Termin</span><em></em></div>' : ''}</div>`;
   h += `<div class="sec">Bankverbindung</div><div class="card" style="padding:0"><dl class="meta">
       <dt>Inhaber</dt><dd>${esc(S.holder || S.name || '–')}</dd>
@@ -618,12 +703,12 @@ function pdfData() {
     person: { name: S.name.trim(), address: S.address.split('\n').map(x => x.trim()).filter(Boolean), club: S.club.trim(), group: S.group.trim() },
     qual: s.quals.length === 1 ? Q(s.quals[0]).full : 'Unterschiedlich',
     rate: s.uniform ? `${eur(s.groups[0].rate)} je TE (${TE_MIN} min)` : `Sätze je TE (${TE_MIN} min) siehe oben`,
-    groups: s.groups.map(g => ({ label: `${TYPES[g.type].title} (${TYPES[g.type].adv})`, detail: groupDetail(g, s.mixedQual), amount: eur(g.amount) })),
+    groups: s.groups.map(g => ({ label: TYPES[g.type].title + (g.wds.size ? ` (${[...g.wds].sort().map(advOf).join(', ')})` : ''), detail: groupDetail(g, s.mixedQual), amount: eur(g.amount) })),
     total: { detail: totalDetail(s), amount: eur(s.total) },
     mixedQual: s.mixedQual, hasAbw: s.abw > 0,
     rows: list.map((e, i) => {
       const dt = parse(e.date), abw = isAbw(e);
-      return { no: String(i + 1), date: dmy(dt), day: WD[dt.getDay()] + (abw ? '*' : ''), abw, content: contentOf(e) || '–', qual: Q(effQual(e)).full, te: fNum.format(e.n), amount: eur(amountOf(e)) };
+      return { no: String(i + 1), date: dmy(dt), day: WD[dt.getDay()] + (abw ? '*' : ''), abw, art: TYPES[e.type].short, content: contentOf(e) || '–', qual: Q(effQual(e)).full, te: fNum.format(e.n), amount: eur(amountOf(e)) };
     }),
     bank: { holder: (S.holder || S.name).trim(), iban: S.iban ? ibanFmt(S.iban) : '', bic: S.bic.trim().toUpperCase(), bank: S.bank.trim() },
     footer: `TE - Abrechnung · ${S.club.trim() || 'Bernauer Lauffreunde'}`,
@@ -732,39 +817,50 @@ function catalogList() {
       <button type="button" class="star" data-star="${i}" aria-pressed="${!!c.d}" aria-label="${c.d ? 'Nicht mehr voreingestellt' : 'Als Voreinstellung'}: ${esc(c.l)}">${icon.star}</button>
       <span>${esc(c.l)}</span>
       <button type="button" class="del" data-delcat="${i}" aria-label="${esc(c.l)} entfernen">${icon.x}</button></div>`).join('')}</div>
-    <div class="addrow"><input class="inp" id="p-newcat" maxlength="60" placeholder="Neuer Inhalt für ${TYPES[t].title}"><button type="button" class="btn dark" data-act="addcat">Hinzufügen</button></div>`;
+    <div class="addrow"><input class="inp" id="p-newcat" maxlength="60" placeholder="Neuer Inhalt"><button type="button" class="btn dark" data-act="addcat">Hinzufügen</button></div>`;
+}
+function planSummary(k) {
+  const parts = PLAN_WDS.filter(w => S.plan[k][w]).map(w => `${advOf(w)} ${monthsLabel(S.plan[k][w])}`);
+  return parts.length ? parts.join(' · ') : 'kein Termin geplant';
+}
+function prefsHtml() {
+  return ORDER.map(k => `<button type="button" class="opt" data-pref="${k}" role="checkbox" aria-checked="${S.prefs.includes(k)}">
+    <span class="ti" aria-hidden="true">${TICON[k]}</span><span class="ot"><b>${TYPES[k].title}</b><small>${esc(planSummary(k))}</small></span><span class="cbx" aria-hidden="true">${icon.check}</span></button>`).join('');
 }
 function renderProf() {
+  if (!S.prefs.includes(profDay)) profDay = stdType();
   const ok = ibanOk(S.iban);
   let h = `<div class="sec">Persönliche Daten <span class="saved" id="saved">Gespeichert</span></div><div class="card stack">
     <label class="f"><span>Name</span><input class="inp" data-s="name" value="${esc(S.name)}" autocomplete="name" placeholder="Vor- und Nachname"></label>
     <label class="f"><span>Anschrift (optional)</span><textarea class="inp" data-s="address" rows="2" autocomplete="street-address" placeholder="Straße Nr.&#10;PLZ Ort">${esc(S.address)}</textarea></label>
     <label class="f"><span>Verein</span><input class="inp" data-s="club" value="${esc(S.club)}"></label>
     <label class="f"><span>Gruppe / Abteilung (optional)</span><input class="inp" data-s="group" value="${esc(S.group)}" placeholder="z. B. Laufgruppe Dienstag"></label></div>`;
+  h += `<div class="sec">Bevorzugtes Training</div><div class="opts" role="group" aria-label="Bevorzugtes Training" id="prefs">${prefsHtml()}</div>
+    <div class="hint">Antippen: auswählen (mehrere möglich). <b>Lange drücken:</b> Wochentag und Monate festlegen – z. B. Dienstag und Donnerstag im Winter tauschen. Nur ausgewählte Trainings erscheinen beim Erfassen und Nachtragen.</div>`;
   h += `<div class="sec">Qualifikation <small>heute gültig</small></div><div class="qual" role="radiogroup" aria-label="Qualifikation" id="ladder">${qualLadder()}</div>
     <div id="qhist">${histHtml()}</div>`;
   h += `<div class="sec">Vergütung je TE <small>1 TE = ${TE_MIN} min</small></div><div class="card stack">
-    <div class="rates">${QUALS.map(x => `<label class="r"><span>${esc(x.full)}</span><span class="unit"><input class="inp" inputmode="decimal" data-rate="${x.id}" value="${f2.format(S.rates[x.id])}"><em>€/TE</em></span></label>`).join('')}</div>
+    <div class="rates">${QUALS.map(x => `<label class="r"><span><b>${esc(x.name)}</b><small>${esc(x.id === 'a' || x.id === 'b' ? x.sub : 'Stufe ' + x.lvl)}</small></span><span class="unit"><input class="inp" inputmode="decimal" data-rate="${x.id}" value="${f2.format(S.rates[x.id])}"><em>€/TE</em></span></label>`).join('')}</div>
     <div class="hint" style="margin:0">Pro Termin wird standardmäßig 1 TE abgerechnet. Mehrere TE gibst du beim Erfassen unter „Anzahl TE“ an.</div></div>`;
   h += `<div class="sec">Bankverbindung</div><div class="card stack">
     <label class="f"><span>Kontoinhaber</span><input class="inp" data-s="holder" value="${esc(S.holder)}" placeholder="${esc(S.name || 'wie Name')}" autocomplete="name"></label>
     <label class="f"><span>IBAN</span><input class="inp mono" data-s="iban" id="p-iban" value="${esc(ibanFmt(S.iban))}" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="DE00 0000 0000 0000 0000 00">
       <div class="hint ${ok === true ? 'ok' : ok === false ? 'bad' : ''}" id="iban-hint">${ok === true ? 'IBAN gültig' : ok === false ? 'IBAN prüfen – Prüfziffer oder Länge stimmt nicht' : 'Wird für die Auszahlung benötigt'}</div></label>
-    <div class="grid2"><label class="f"><span>BIC (optional)</span><input class="inp mono" data-s="bic" value="${esc(S.bic)}" autocapitalize="characters" spellcheck="false"></label>
+    <div class="grid2 pair"><label class="f"><span>BIC (optional)</span><input class="inp mono" data-s="bic" value="${esc(S.bic)}" autocapitalize="characters" spellcheck="false"></label>
     <label class="f"><span>Bank (optional)</span><input class="inp" data-s="bank" value="${esc(S.bank)}"></label></div></div>`;
   h += `<div class="sec">Voreinstellungen</div><div class="card stack">
-    <div class="seg" role="group" aria-label="Trainingstag">${Object.keys(TYPES).map(k => `<button type="button" data-pday="${k}" aria-pressed="${profDay === k}">${TYPES[k].name}</button>`).join('')}</div>
+    ${prefTypes().length > 1 ? `<div class="seg" role="group" aria-label="Training">${prefTypes().map(k => `<button type="button" data-pday="${k}" aria-pressed="${profDay === k}">${TYPES[k].short}</button>`).join('')}</div>` : ''}
     <div><span class="lbl">Inhalte ${esc(TYPES[profDay].title)} · <span style="color:var(--blf-orange)">★</span> = voreingestellt</span>${catalogList()}</div></div>`;
   if (!listRange) initListRange();
   h += `<div class="sec">Terminliste</div><div class="card stack">
     <div class="small muted">Erfasste Termine mit Datum, Art, Inhalt und Anzahl TE an andere Abrechnende weitergeben – ohne Name, Qualifikation und Bankdaten. Wer die Datei einliest, trägt damit alles auf einmal nach und rechnet mit der eigenen Qualifikation ab.</div>
-    <div class="grid2"><label class="f"><span>Von</span><input class="inp" type="date" id="l-from" value="${esc(listRange.from)}"></label>
+    <div class="grid2 pair"><label class="f"><span>Von</span><input class="inp" type="date" id="l-from" value="${esc(listRange.from)}"></label>
     <label class="f"><span>Bis</span><input class="inp" type="date" id="l-to" value="${esc(listRange.to)}"></label></div>
     <div class="hint" id="l-count" style="margin:0">${listCountTxt()}</div>
-    <div class="btns"><button type="button" class="btn" data-act="list-export">${icon.share}Weitergeben</button><button type="button" class="btn" data-act="list-import">${icon.list}Einlesen</button></div></div>`;
+    <div class="btns sm1"><button type="button" class="btn" data-act="list-export">${icon.share}Weitergeben</button><button type="button" class="btn" data-act="list-import">${icon.list}Einlesen</button></div></div>`;
   h += `<div class="sec">Daten</div><div class="card stack">
     <div class="small muted">Alle Angaben bleiben ausschließlich auf diesem Gerät. ${S.lastBackup ? `Letzte Sicherung: ${dmy(parse(S.lastBackup))}.` : 'Noch keine Sicherung erstellt.'}</div>
-    <div class="btns"><button type="button" class="btn" data-act="backup">${icon.share}Sichern</button><button type="button" class="btn" data-act="import">${icon.up}Wiederherstellen</button></div>
+    <div class="btns sm1"><button type="button" class="btn" data-act="backup">${icon.share}Sichern</button><button type="button" class="btn" data-act="import">${icon.up}Wiederherstellen</button></div>
     <input type="file" id="p-file" hidden>
     <button type="button" class="btn link danger" data-act="wipe">Alle Daten löschen</button></div>
     <div class="about"><img src="emblem.png" alt="" width="72" height="72"><b>TE - Abrechnung</b> · Version ${VERSION}<br>Bernauer Lauffreunde · funktioniert offline</div>`;
@@ -886,6 +982,96 @@ function toast(msg, undo) {
   toastTimer = setTimeout(() => { el.remove(); if (toastEl === el) toastEl = null; }, undo ? 6000 : 3200);
 }
 
+// ---------- Langer Druck (Touch, Maus, Stift; am PC auch Rechtsklick) ----------
+function longPress(root, sel, fn) {
+  const lp = { timer: 0, fired: false, x: 0, y: 0 };
+  const stop = () => { clearTimeout(lp.timer); lp.timer = 0; };
+  root.addEventListener('pointerdown', ev => {
+    const el = ev.target.closest(sel); if (!el || (ev.button && ev.button !== 0)) return;
+    lp.fired = false; lp.x = ev.clientX; lp.y = ev.clientY; stop();
+    lp.timer = setTimeout(() => { lp.timer = 0; lp.fired = true; fn(el); }, 480);
+  });
+  root.addEventListener('pointermove', ev => { if (lp.timer && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) stop(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => root.addEventListener(n, stop));
+  root.addEventListener('contextmenu', ev => {
+    const el = ev.target.closest(sel); if (!el) return;
+    ev.preventDefault();
+    if (!lp.fired) { stop(); lp.fired = ev.pointerType === 'touch' || ev.button === undefined; fn(el); }
+  });
+  // der Klick nach einem langen Druck soll nicht zusätzlich aus-/abwählen
+  root.addEventListener('click', ev => { if (lp.fired && ev.target.closest(sel)) { lp.fired = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
+}
+
+// ---------- Trainingsplan eines Trainings (Wochentag × Monate) ----------
+function editPlan(k) {
+  const t = TYPES[k], st = {};
+  PLAN_WDS.forEach(w => { st[w] = (S.plan[k][w] || []).slice(); });
+  let wSel = PLAN_WDS.find(w => st[w].length) || TYPES[k].wd;
+  const el = document.createElement('div');
+  el.className = 'scrim';
+  el.innerHTML = '<div class="dlg sheet" role="dialog" aria-modal="true" aria-labelledby="pl-t"></div>';
+  const overlaps = () => {
+    const out = [];
+    ORDER.filter(o => o !== k && S.prefs.includes(o)).forEach(o => PLAN_WDS.forEach(w => {
+      const ms = (st[w] || []).filter(m => planHas(o, w, m));
+      if (ms.length) out.push(`${advOf(w)} ${monthsLabel(ms)} auch ${TYPES[o].title}`);
+    }));
+    return out;
+  };
+  const draw = () => {
+    const ov = overlaps();
+    el.firstChild.innerHTML = `<h2 id="pl-t">${esc(t.title)}</h2><p>Wann findet es statt? Wochentag wählen, dann die Monate antippen.</p>
+      <div class="seg" role="group" aria-label="Wochentag">${PLAN_WDS.map(w => `<button type="button" data-pw="${w}" aria-pressed="${wSel === w}" aria-label="${WDL[w]}"><span class="lg">${WDL[w]}</span><span class="sh">${WD[w]}</span></button>`).join('')}</div>
+      <div class="mgrid" role="group" aria-label="Monate ${WDL[wSel]}">${ALLM.map(m => `<button type="button" data-pm="${m}" aria-pressed="${st[wSel].includes(m)}">${MONS[m - 1]}</button>`).join('')}</div>
+      <div class="chips" style="margin-top:10px"><button type="button" class="chip sm" data-pall="1">${WDL[wSel]}: ganzjährig</button><button type="button" class="chip sm" data-pall="0">${WDL[wSel]}: keine</button></div>
+      <div class="plansum">${PLAN_WDS.map(w => `<div><span>${advOf(w)}</span><b>${monthsLabel(st[w])}</b></div>`).join('')}</div>
+      ${ov.length ? `<div class="alert" style="margin:12px 0 0"><b>Überschneidung</b>${ov.map(esc).join('<br>')}<br><span class="small">Beide sind dann wählbar; vorgeschlagen wird das obere in der Liste.</span></div>` : ''}
+      <div class="btns" style="margin-top:16px"><button type="button" class="btn" data-r="0">Abbrechen</button><button type="button" class="btn primary" data-r="1">Übernehmen</button></div>
+      <button type="button" class="btn link" data-r="std" style="display:flex;margin:6px auto 0">Standard wiederherstellen</button>`;
+  };
+  const close = () => { el.remove(); const i = closers.indexOf(close); if (i >= 0) closers.splice(i, 1); };
+  el.addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (!b) { if (ev.target === el) close(); return; }
+    if (b.dataset.pw) { wSel = Number(b.dataset.pw); return draw(); }
+    if (b.dataset.pm) { const m = Number(b.dataset.pm); st[wSel] = st[wSel].includes(m) ? st[wSel].filter(x => x !== m) : st[wSel].concat(m).sort((a, c) => a - c); return draw(); }
+    if (b.dataset.pall) { st[wSel] = b.dataset.pall === '1' ? ALLM.slice() : []; return draw(); }
+    if (b.dataset.r === 'std') { const d = defaultPlan()[k]; PLAN_WDS.forEach(w => { st[w] = (d[w] || []).slice(); }); wSel = PLAN_WDS.find(w => st[w].length) || wSel; return draw(); }
+    if (b.dataset.r === '0') return close();
+    if (b.dataset.r === '1') { close(); applyPlan(k, st); }
+  });
+  draw();
+  closers.push(close);
+  layerEl.appendChild(el);
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch (err) { /* egal */ }
+}
+// Übernehmen – mit Tausch-Angebot: belegt das Training einen Tag, den ein anderes hatte, und gibt
+// es im selben Monat einen eigenen Tag frei, kann das andere Training dorthin wechseln.
+async function applyPlan(k, st) {
+  const snap = JSON.stringify({ S, E }), old = S.plan[k], swaps = [];
+  ORDER.filter(o => o !== k && S.prefs.includes(o)).forEach(o => ALLM.forEach(m => {
+    const freed = PLAN_WDS.filter(w => (old[w] || []).includes(m) && !st[w].includes(m));
+    const taken = PLAN_WDS.filter(w => st[w].includes(m) && !(old[w] || []).includes(m) && planHas(o, w, m));
+    if (freed.length && taken.length && !planHas(o, freed[0], m)) swaps.push({ o, m, from: taken[0], to: freed[0] });
+  }));
+  const np = {}; PLAN_WDS.forEach(w => { if (st[w].length) np[w] = st[w].slice(); });
+  S.plan[k] = np;
+  if (swaps.length) {
+    const byO = {};
+    swaps.forEach(x => { const key = `${x.o}|${x.from}|${x.to}`; (byO[key] = byO[key] || { ...x, ms: [] }).ms.push(x.m); });
+    const txt = Object.values(byO).map(x => `${TYPES[x.o].title} ${monthsLabel(x.ms)}: ${advOf(x.from)} → ${advOf(x.to)}`).join('; ');
+    const yes = await dialog({ title: 'Trainings tauschen?', text: `Damit nichts doppelt liegt, kann das andere Training auf den frei gewordenen Tag wechseln: ${txt}.`, ok: 'Tauschen', cancel: 'Beide behalten' });
+    if (yes) swaps.forEach(x => {
+      const p = S.plan[x.o];
+      p[x.from] = (p[x.from] || []).filter(m => m !== x.m); if (!p[x.from].length) delete p[x.from];
+      p[x.to] = [...new Set((p[x.to] || []).concat(x.m))].sort((a, b) => a - b);
+    });
+  }
+  S.plan = cleanPlan(S.plan); persist(); draft = null; bulk = null;
+  const y = window.scrollY; renderProf(); window.scrollTo(0, y);
+  toast(`Plan für ${TYPES[k].title} gespeichert`, () => restore(snap));
+}
+
 // ---------- Ereignisse ----------
 function bind() {
   layerEl = $('#layer');
@@ -920,7 +1106,6 @@ function bind() {
     if (b.dataset.mode) { mode = b.dataset.mode; if (mode === 'bulk' && !bulk) bulk = newBulk(); renderEntry(); return; }
     // Nachtragen
     if (b.dataset.sel) {
-      if (lp.fired) { lp.fired = false; return; }   // langer Druck hat den Editor geöffnet
       const k = b.dataset.sel; bulk.sel.has(k) ? bulk.sel.delete(k) : bulk.sel.add(k); return renderEntry();
     }
     if (b.dataset.range) { bulk.range = b.dataset.range; preselect(bulk); return renderEntry(); }
@@ -931,7 +1116,7 @@ function bind() {
     if (b.dataset.pick) {
       const k = b.dataset.pick;
       if (k === 'none') bulk.sel.clear();
-      else bulkList(bulk).forEach(c => { if (k === 'all' || c.type === k) bulk.sel.add(c.key); });
+      else bulkList(bulk).forEach(c => { if (k === 'all' || k === 'wd:' + parse(c.date).getDay()) bulk.sel.add(c.key); });
       return renderEntry();
     }
     if (b.dataset.act === 'bulk-save') return saveBulk();
@@ -939,7 +1124,7 @@ function bind() {
     // Einzeln
     if (b.dataset.type) return setType(b.dataset.type);
     if (b.dataset.week) { d.date = iso(addDays(parse(d.date), 7 * Number(b.dataset.week))); return renderEntry(); }
-    if (b.dataset.qd) { const t = typeOfDay(parse(b.dataset.qd).getDay()); d.date = b.dataset.qd; d.free = false; if (t !== d.type) { d.type = t; d.items = defaultsFor(t); } return renderEntry(); }
+    if (b.dataset.qd) { const t = typeForDate(b.dataset.qd, d.type); d.date = b.dataset.qd; d.free = false; if (t && t !== d.type) { d.type = t; d.items = defaultsFor(t); } return renderEntry(); }
     if (b.dataset.item != null) { const l = b.dataset.item; d.items = d.items.includes(l) ? d.items.filter(x => x !== l) : d.items.concat(l); b.setAttribute('aria-pressed', d.items.includes(l)); return; }
     if (b.dataset.n) { d.n = Math.min(6, Math.max(1, d.n + Number(b.dataset.n))); return renderEntry(); }
     if (b.dataset.qual) { d.qual = b.dataset.qual === qualOn(d.date) ? null : b.dataset.qual; return renderEntry(); }
@@ -958,34 +1143,21 @@ function bind() {
     if (ev.target.id === 'f-custom') { draft.custom = ev.target.value; const c = $('#f-addcat'); c.disabled = !ev.target.value.trim(); if (c.disabled) { c.checked = false; draft.addCat = false; } }
     if (ev.target.id === 'f-addcat') draft.addCat = ev.target.checked;
   });
-  // langer Druck (Touch, Maus, Stift) bzw. Kontextmenü öffnet den Editor eines Termins
-  const lp = { timer: 0, fired: false, x: 0, y: 0 };
-  const lpStop = () => { clearTimeout(lp.timer); lp.timer = 0; };
-  form.addEventListener('pointerdown', ev => {
-    const row = ev.target.closest('.item.pick'); if (!row || (ev.button && ev.button !== 0)) return;
-    lp.fired = false; lp.x = ev.clientX; lp.y = ev.clientY; lpStop();
-    lp.timer = setTimeout(() => { lp.timer = 0; lp.fired = true; editPick(row.dataset.sel); }, 480);
-  });
-  form.addEventListener('pointermove', ev => { if (lp.timer && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) lpStop(); });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => form.addEventListener(n, lpStop));
-  form.addEventListener('contextmenu', ev => {
-    const row = ev.target.closest('.item.pick'); if (!row) return;
-    ev.preventDefault();
-    if (!lp.fired) { lpStop(); lp.fired = ev.pointerType === 'touch' || ev.button === undefined; editPick(row.dataset.sel); }
-  });
+  // langer Druck auf einen Termin beim Nachtragen: Inhalt anpassen
+  longPress(form, '.item.pick', el => editPick(el.dataset.sel));
   form.addEventListener('change', ev => {
     const t = ev.target;
     if ((t.id === 'b-from' || t.id === 'b-to') && t.value) { bulk[t.id === 'b-from' ? 'from' : 'to'] = t.value; preselect(bulk); return renderEntry(); }
     if (t.id === 'f-date' && t.value) {
       draft.date = t.value;
-      const k = typeOfDay(parse(draft.date).getDay());
+      const k = typeForDate(draft.date, draft.typeSet || draft.id ? draft.type : null);
       if (!k) draft.free = true;                                   // anderer Wochentag → abweichender Termin
       else if (!draft.free && k !== draft.type) { draft.type = k; draft.items = defaultsFor(k); }
       renderEntry();
     }
     if (t.id === 'f-free') {
       draft.free = t.checked;
-      if (!draft.free) draft.date = iso(snapDay(draft.type, parse(draft.date)));
+      if (!draft.free) { const sd = snapDay(draft.type, parse(draft.date)); if (sd) draft.date = iso(sd); }
       renderEntry();
     }
   });
@@ -1031,6 +1203,7 @@ function bind() {
     if (t.dataset.rate) t.value = f2.format(S.rates[t.dataset.rate]);
     if (t.id === 'p-file' && t.files[0]) { importFile(t.files[0]); t.value = ''; }
   });
+  longPress(prof, '.opt[data-pref]', el => editPlan(el.dataset.pref));
   prof.addEventListener('keydown', ev => { if (ev.target.id === 'p-newcat' && ev.key === 'Enter') { ev.preventDefault(); addCat(); } });
   prof.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return;
@@ -1042,6 +1215,13 @@ function bind() {
       toast(`Wechsel ab ${dmy(parse(x.from))} entfernt`, () => restore(snap)); return;
     }
     if (b.dataset.pday) { profDay = b.dataset.pday; return renderProf(); }
+    if (b.dataset.pref) {
+      const k = b.dataset.pref, on = S.prefs.includes(k);
+      if (on && S.prefs.length === 1) return toast('Mindestens ein Training muss ausgewählt bleiben.');
+      S.prefs = ORDER.filter(x => (x === k ? !on : S.prefs.includes(x)));
+      persist(); draft = null; bulk = null; flashSaved();
+      const y = window.scrollY; renderProf(); window.scrollTo(0, y); return;
+    }
     if (b.dataset.star != null) { const c = S.catalog[profDay][b.dataset.star]; c.d = !c.d; persist(); return renderProf(); }
     if (b.dataset.delcat != null) {
       const snap = JSON.stringify({ S, E }), c = S.catalog[profDay][b.dataset.delcat];
@@ -1071,7 +1251,12 @@ bind();
 try { history.replaceState({ v: 'home' }, ''); } catch (err) { /* egal */ }
 window.addEventListener('popstate', ev => {
   if (ignorePop) { ignorePop = false; return; }
-  closers.slice().forEach(c => c());
+  // offenes Fenster: nur das Fenster schließen und in der Ansicht bleiben
+  if (closers.length) {
+    closers.slice().forEach(c => c());
+    if (view !== 'home') { try { history.pushState({ v: view }, ''); } catch (err) { /* egal */ } }
+    return;
+  }
   go((ev.state && ev.state.v) || 'home', { pop: true });
 });
 window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installEvt = ev; if (view === 'home') renderHome(); });

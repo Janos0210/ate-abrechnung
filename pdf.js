@@ -223,13 +223,14 @@
 
     // Einzelaufstellung
     var cl = [
-      { k: 'no', t: 'Nr.', w: 24 }, { k: 'date', t: 'Datum', w: 60 }, { k: 'day', t: 'Tag', w: 28 },
+      { k: 'no', t: 'Nr.', w: 22 }, { k: 'date', t: 'Datum', w: 58 }, { k: 'day', t: 'Tag', w: 26 }, { k: 'art', t: 'Training', w: 48 },
       { k: 'content', t: 'Inhalt der Einheit', w: 0 }
     ];
     if (d.mixedQual) cl.push({ k: 'qual', t: 'Qualifikation', w: 70 });
     cl.push({ k: 'te', t: 'TE', w: 34, r: true }, { k: 'amount', t: 'Betrag', w: 62, r: true });
     var fixed = cl.reduce(function (s, c) { return s + c.w; }, 0);
     cl.forEach(function (c) { if (!c.w) c.w = CW - fixed; });
+    var contentW = cl.filter(function (c) { return c.k === 'content'; })[0].w;
     function head() {
       eyebrow(M, y, 'Einzelaufstellung', C.accent);
       y += 18;
@@ -243,7 +244,7 @@
     }
     head();
     d.rows.forEach(function (r, ri) {
-      var lines = wrap(r.content, 'R', 9.5, cl[3].w - 10).slice(0, 4);
+      var lines = wrap(r.content, 'R', 9.5, contentW - 10).slice(0, 4);
       var qlines = d.mixedQual ? wrap(r.qual || '', 'R', 8.5, 66) : [];
       var rh = Math.max(lines.length, qlines.length, 1) * 12 + 9;
       if (y + rh > BOTTOM) { newPage(false); head(); }
